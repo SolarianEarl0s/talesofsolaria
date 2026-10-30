@@ -178,7 +178,7 @@ body.port #pad .acts .btn.a{font-size:12px}
     <p class="eyebrow">The story continues</p>
     <h2 id="endT">What happens next?</h2>
     <p id="endP">The Decimation is over.</p>
-    <p id="endS" hidden>After the Decimation, a captain rises from the wreckage of the Age of Pirates. She remembers a man she once loved. <i>The Pirate Captain is a work in progress, coming in a later update.</i></p>
+    <p id="endS" hidden>After the Decimation, a captain rises from the wreckage of the Age of Pirates. She remembers a man she once loved.<br><br><i>&ldquo;Enough. I know what kind of man you are...&rdquo;</i><br><br><i>The Pirate Captain is a work in progress, coming in a later update.</i></p>
     <a class="big" href="https://talesofsolaria.co.uk/" target="_blank" rel="noopener">Follow the saga at talesofsolaria.co.uk &#9656;</a>
     <div class="links" style="margin-top:12px">
       <a class="row" href="https://www.wattpad.com/story/388548881-tales-of-solaria-evin%27s-tale?utm_source=web&amp;utm_medium=twitter&amp;utm_content=share_myworks&amp;wp_uname=Diligentlearner" target="_blank" rel="noopener"><b>Start from the beginning</b><span>Tales of Solaria: Evin's Tale on Wattpad</span><i>&#8599;</i></a>
@@ -5596,6 +5596,7 @@ ROOMS.h1={theme:'haven',name:'The Frontier Haven',sub:'Grand Elder Alara\'s grov
       await say('sc','And if they would rather fight than talk?');
       await say('alara','Then you make sure you both come home. That is the whole of the order.');
       await say('sc.think','I have a lead of my own out there. The Red Death. If she\'s real, the crews will know where she sails.');
+      await N('[d]For a moment, the Grand Elder says nothing.[/]');
       await say('alara','Then follow it. Carefully.');
       await say('chili.smile','The Rookie and the Expert. I like it. I\'m the Expert, obviously.');
       await say('sc','...');
@@ -6043,6 +6044,7 @@ async function redDeathTalk(){
   G.f.redAsk=(G.f.redAsk||0)+1;
   if(G.f.redAsk===1){ await say('sc','I\'m looking for a captain. They call her the Red Death.'); await say('pirate2','Never heard of her. [d](He looks at the floor when he says it.)[/]'); return; }
   await say('pirate2','I said I never heard of her! Nobody\'s heard of her! Drink your water!');
+  await say('pirate2','And they don\'t call her Redboot for her boots, before you ask. It\'s what her crew sees when the fight\'s over. [d](He goes pale.)[/] ...Never heard of her.');
   await say('sc.think','Everyone in this room knows the name. Not one of them will say where she sails. ...Dead end.');
   clue('red');
 }
@@ -6522,6 +6524,7 @@ async function calmPirate(){
     await still('v_betrayer',{top:'One pirate wasn\'t running.',dur:4200,sfx:'wind'});
     await say('chili.shock','...Hey! HEY! The ship is SPLITTING! Why aren\'t you running?!');
     await N('He does not answer. Long dark hair over his eyes. He is smiling.');
+    await N('[d]On the rail beside him, a single black chess piece. A king.[/]');
     setF('saw_calm');
   });
 }
@@ -7109,7 +7112,7 @@ spk('quill','Quill','quill','#e8c070',300);
 spk('shore','Shore Villager','vill2','#f6dc98',360);
 
 EVIDENCE.push(
- {id:'hand',name:'The Open Hand',who:'sc',text:'A chart of Pirate Bay with the new moon circled, sealed in black wax with an open skeletal hand. The same seal Captain Vey saw on her orders. Someone sold the gathering.',opt:1},
+ {id:'hand',name:'The Open Hand',who:'sc',text:'A chart of Pirate Bay with the new moon circled, sealed in black wax with an open skeletal hand. The same seal Captain Vey saw on her orders. Someone sold the gathering. The hand matches no kingdom\'s crest.',opt:1},
  {id:'redboot',name:'Red Boot Prints',who:'chi',text:'Small red-dyed boot prints in the ash, running to the water. A cut mooring line. The Red Death was at Pirate Bay that night, and she got out.',opt:1},
 );
 
@@ -7609,7 +7612,7 @@ async function ruinsCheck(){
     await say('chili','And she got out.');
     await say('sc.think','She got out. And if she\'s who they say she is, she already knows whose hand is on that seal.');
     await still('v_betrayer',{top:'Somewhere past the horizon, a man with an open hand is smiling.',dur:5000,sfx:'wind'});
-    await still('e_handshake',{top:'The Age of Pirates is over.',bottom:'Somebody ended it on purpose.',dur:4800});
+    await still('e_handshake',{top:'The Age of Pirates is over.',bottom:'Somebody sold it.',dur:4800});
     await say('chili','So what now?');
     await say('sc','Now we tell the real Grand Elder. In person. And I check her voice first.');
   });
@@ -11763,6 +11766,4 @@ async function tevyCavella(){
 }
 
 </script>
-</body></html>
-
 </body></html>

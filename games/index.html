@@ -598,10 +598,34 @@ footer .wrap{padding-block:44px 56px;display:grid;gap:22px;justify-items:center;
       btn.disabled=false;
     });
   }
-  fetch(API+'?select=game,rating,name,comment,created_at&order=created_at.desc&limit=1000',{headers:H})
-    .then(r=>{ if(!r.ok) throw 0; return r.json(); })
-    .then(rows=>{ all=Array.isArray(rows)?rows:[]; boxes.forEach(b=>{ b.hidden=false; setup(b); render(b); }); })
-    .catch(()=>{});
+  /* Load reviews. A sleepy or slow Supabase used to make every review box vanish on the first
+     failed request, which looked like the reviews had been switched off. Now each try has a
+     time limit, it tries three times, and if it still can't reach Supabase the boxes stay
+     visible with a "try again" link instead of disappearing. */
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  async function getRows(){
+    for(let i=0;i<3;i++){
+      const ac=window.AbortController?new AbortController():null, t=ac&&setTimeout(()=>ac.abort(),8000+i*4000);
+      try{
+        const r=await fetch(API+'?select=game,rating,name,comment,created_at&order=created_at.desc&limit=1000',{headers:H,cache:'no-store',signal:ac&&ac.signal});
+        if(r.ok){ const rows=await r.json(); return Array.isArray(rows)?rows:[]; }
+      }catch(e){}finally{ if(t) clearTimeout(t); }
+      if(i<2) await wait(1500*(i+1));
+    }
+    throw new Error('offline');
+  }
+  let ready=false;
+  function load(){
+    getRows().then(rows=>{ all=rows;
+      boxes.forEach(b=>{ b.hidden=false; if(!ready) setup(b); render(b); }); ready=true; })
+    .catch(()=>{ boxes.forEach(b=>{ b.hidden=false;
+      b.querySelector('.rv-score').innerHTML='<span>Reviews couldn\'t load just now. <button type="button" class="rv-more rv-retry">Try again</button></span>';
+      b.querySelector('.rv-list').innerHTML='';
+      b.querySelector('.rv-form').hidden=true; });
+      document.querySelectorAll('.rv-retry').forEach(x=>x.onclick=()=>{ boxes.forEach(b=>{ b.querySelector('.rv-score').innerHTML='<span>Loading reviews...</span>'; b.querySelector('.rv-form').hidden=false; }); load(); });
+    });
+  }
+  load();
 })();
 
 </script>

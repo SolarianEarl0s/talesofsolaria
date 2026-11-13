@@ -1,12 +1,13 @@
 # Supabase's free plan pauses a project after about a week with no traffic,
 # which hides the ratings and comments on talesofsolaria.co.uk/games/.
-# This reads one row from the public reviews table every three days so it stays awake.
+# This reads one row from the public reviews table every day so it stays awake
+# (daily, because GitHub sometimes delays or skips scheduled runs).
 # The key below is the same publishable (public) key the games page already uses.
 name: Keep reviews awake
 
 on:
   schedule:
-    - cron: "17 6 */3 * *"
+    - cron: "17 6 * * *"
   workflow_dispatch:
 
 jobs:

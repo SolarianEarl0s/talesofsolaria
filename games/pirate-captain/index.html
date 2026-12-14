@@ -1,5 +1,20 @@
 <!doctype html>
 <html lang="en"><head>
+<!-- HANDOFF NOTES (Nov 16 2026). Full notes: the "Fable Handoff Notes" doc.
+RISKS
+1. Later sections patch earlier functions by wrapping them ({ const _t=X; X=function(){...} }). Block order is load order. Changing a wrapped function's name or arguments, or moving a block, breaks later acts without an error.
+2. Saves live in localStorage under SAVE_KEY 'ageofpirates.save.v1'. Both games use that same key. Story flags sit in G.f. Renaming a flag strands existing saves.
+3. Art loads by relative path (art/...) from files published beside this page. Publish updates to the same URL only, and leave the files list alone.
+4. Several lines are 40k to 840k characters (embedded art, libraries). Edit by exact anchored text. Never retype or reflow the file.
+5. Lore spellings are fixed: Oscilari, O&#333;dengard, Alterah, Piru, Crimson Klass, Gullrest Isle, Koor-i-noor. Voice transcripts spell them wrongly.
+6. The Cannon-Back is a crab entity with oct:1 (s3crab, drawBossBar and Sea.hitEnt wraps). Crab changes hit both it and the Safe Passage crab.
+7. Resting at the Piru camp during Safe Passage restores the pre-quest backup (PASS_BK) on purpose.
+8. The Fire Moth (i_fmoth) is a port of The Age of Pirates' Fire Moth room. Change both games together.
+9. capDiaryScene is replaced near the end of the file (the skippable recap). The older definition above it is dead code.
+10. (Nov 24 2026) A final loadRoom wrapper sits directly above boot() at the end of the file. It re-saves once every other wrapper has run. Keep it last. Parley CUT now checks GEN, goRoom always clears Trans.on, saveGame logs failures with console.warn.
+DO NOT TOUCH UNLESS
+Do not rename or reorder the a3_, kk_, ck_, pass_ and cap_ flags or the ACT THREE wrapper block unless you also migrate saves and replay Act Three from Ramel on the beach to the Fire Moth.
+-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The Pirate Captain (beta)</title>
@@ -12,7 +27,7 @@
    1. Its own saves and options. The game was built on The Age of Pirates, which lives on the same site,
       so every "ageofpirates.*" storage key is kept under "piratecaptain.*" instead. The two never touch.
    2. A short log of recent errors, attached to bug reports. */
-window.PC_BUILD='Pirate Captain beta 5 (28 Nov 2026)';
+window.PC_BUILD='Pirate Captain beta 6 (14 Dec 2026)';
 (function(){
   try{
     var SP=Storage.prototype, gi=SP.getItem, si=SP.setItem, ri=SP.removeItem;
@@ -20,6 +35,7 @@ window.PC_BUILD='Pirate Captain beta 5 (28 Nov 2026)';
     SP.getItem=function(k){ return gi.call(this,map(k)); };
     SP.setItem=function(k,v){ return si.call(this,map(k),v); };
     SP.removeItem=function(k){ return ri.call(this,map(k)); };
+    window.__lsRaw={get:function(k){ return gi.call(localStorage,k); },set:function(k,v){ return si.call(localStorage,k,v); }}; /* Dec 14 2026: un-renamed keys, for the one-time save copy */
   }catch(e){}
   var log=window.__BUGLOG=[];
   function push(m){
@@ -3820,7 +3836,7 @@ const Weather={kind:null,flakes:[],
    world: state, rooms, tiles, collision, player, props, HUD
    ========================================================= */
 let G=null;
-const SAVE_KEY='ageofpirates.save.v1';
+const SAVE_KEY='piratecaptain.save.v1';
 function newG(){ return {v:1,cur:'fro',pos:{fro:null},st:{fro:'new',cap:'wip'},f:{},mem:{},ev:{},pages:{},lv:{team:1},pouch:{team:{berry:1,bread:1,tonic:0}},keys:0,hero:'chili'}; }
 function F(k){ return G&&G.f[k]; }
 function setF(k,v=1){ G.f[k]=v; }
@@ -8397,7 +8413,25 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 /* =========================================================
    SAVE POINT: the night the bay burns. Go back and see it through the other one's eyes.
    ========================================================= */
-const DECIM_KEY='ageofpirates.decim.v1', ROUTES_KEY='ageofpirates.routes';
+const DECIM_KEY='piratecaptain.decim.v1', ROUTES_KEY='piratecaptain.routes';
+/* One-time save migration (Dec 14 2026). Copy Sally's saves out of the shared keys.
+   Reads the old keys directly (window.__lsRaw), past the renaming layer at the top of the page.
+   Skipped on talesofsolaria.co.uk: there this game always had its own saves, and the old keys belong to The Age of Pirates. */
+try {
+  const rawGet=k=>window.__lsRaw?window.__lsRaw.get(k):localStorage.getItem(k);
+  if(!/(^|\.)talesofsolaria\.co\.uk$/.test(location.hostname)&&localStorage.getItem('piratecaptain.migrated')!=='1'){
+    const oldMain=rawGet('ageofpirates.save.v1');
+    let isCaptain=rawGet('ageofpirates.save.v1.capport')!==null;
+    if(!isCaptain&&oldMain){ try{ const old=JSON.parse(oldMain); isCaptain=!!(old&&old.pos&&old.pos.cap||old&&old.f&&Object.keys(old.f).some(k=>k.startsWith('cap_')||k.startsWith('a3_'))); }catch(e){} }
+    if(isCaptain){
+      for(const oldKey of ['ageofpirates.save.v1','ageofpirates.save.v1.online','ageofpirates.save.v1.capport','ageofpirates.save.v1.capport.prev','ageofpirates.save.v1.capport.prepass','ageofpirates.decim.v1','ageofpirates.decim.v1.online','ageofpirates.routes','ageofpirates.opts']){
+        const value=rawGet(oldKey), newKey=oldKey.replace('ageofpirates','piratecaptain'), current=localStorage.getItem(newKey);
+        if(value!==null&&(current===null||current==='')) localStorage.setItem(newKey,value);
+      }
+    }
+    localStorage.setItem('piratecaptain.migrated','1');
+  }
+}catch(e){}
 function decimSnap(){ try{ const s=localStorage.getItem(DECIM_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
 function routesSeen(){ try{ return JSON.parse(localStorage.getItem(ROUTES_KEY)||'{}'); }catch(e){ return {}; } }
 function markRoute(r){ const o=routesSeen(); o[r]=1; try{ localStorage.setItem(ROUTES_KEY,JSON.stringify(o)); }catch(e){} }
@@ -10828,15 +10862,23 @@ function rawSave(k){ const r=NET.role; NET.role=null; try{ return localStorage.g
 function rawPut(k,v){ const r=NET.role; NET.role=null; try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} finally{ NET.role=r; } }
 const BACKUP_KEYS=()=>[SAVE_KEY,SAVE_KEY+'.online',DECIM_KEY,DECIM_KEY+'.online',ROUTES_KEY];
 function backupCode(){
-  const o={app:'ageofpirates',v:1,at:new Date().toISOString().slice(0,10),s:{}};
+  const o={app:'piratecaptain',v:1,at:new Date().toISOString().slice(0,10),s:{}};
   for(const k of BACKUP_KEYS()){ const v=rawSave(k); if(v!=null) o.s[k]=v; }
   return 'AOP1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 }
 function readBackup(code){
   code=(code||'').trim().replace(/\s+/g,'');
-  if(!code.startsWith('AOP1:')) throw new Error('That does not look like an Age of Pirates save.');
+  if(!code.startsWith('AOP1:')) throw new Error('That does not look like a Pirate Captain save.');
   let o; try{ o=JSON.parse(decodeURIComponent(escape(atob(code.slice(5))))); }catch(e){ throw new Error('That save code is damaged or incomplete.'); }
-  if(!o||o.app!=='ageofpirates'||!o.s) throw new Error('That does not look like an Age of Pirates save.');
+  if(!o||!(o.app==='piratecaptain'||o.app==='ageofpirates')||!o.s) throw new Error('That does not look like a Pirate Captain save.');
+  if(o.app==='ageofpirates'){
+    const s={};
+    for(const [k,v] of Object.entries(o.s)){
+      const nk=k.startsWith('ageofpirates.save.v1')?'piratecaptain.save.v1'+k.slice('ageofpirates.save.v1'.length):k.startsWith('ageofpirates.decim.v1')?'piratecaptain.decim.v1'+k.slice('ageofpirates.decim.v1'.length):k==='ageofpirates.routes'?'piratecaptain.routes':k;
+      s[nk]=v;
+    }
+    o={...o,app:'piratecaptain',s};
+  }
   const main=o.s[SAVE_KEY]||o.s[SAVE_KEY+'.online']; if(main){ const g=JSON.parse(main); if(!g||g.v!==1) throw new Error('That save is from a different version.'); }
   return o;
 }
